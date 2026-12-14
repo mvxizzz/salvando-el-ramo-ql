@@ -28,7 +28,7 @@ test("sin storage funciona en memoria", () => {
   a.registrarIntento("x", true); expect(a.leer().ejercicios.x.resuelto).toBe(true);
 });
 test("storage que lanza excepción se trata como no disponible", () => {
-  const roto = { getItem(){ throw new Error("SecurityError"); }, setItem(){ throw new Error("SecurityError"); } } as unknown as Storage;
+  const roto = { getItem(){ throw new Error("SecurityError"); }, setItem(){ throw new Error("SecurityError"); }, removeItem(){ throw new Error("SecurityError"); } } as unknown as Storage;
   expect(crearAlmacen(roto).disponible).toBe(false);
 });
 test("errores ignora ids eliminados", () => {
@@ -80,4 +80,30 @@ test("borrar deja el progreso vacío y persiste", () => {
 test("el progreso persiste entre almacenes con el mismo storage", () => {
   const s = mem(); crearAlmacen(s).registrarIntento("x", true);
   expect(crearAlmacen(s).leer().ejercicios.x.resuelto).toBe(true);
+});
+
+const fallaAlEscribir = () => {
+  const m = new Map<string, string>(); let falla = false;
+  const s = { getItem:(k:string)=>m.get(k)??null, setItem:(k:string,v:string)=>{ if (falla && k === "srql-progreso") throw new Error("QuotaExceeded"); m.set(k,v); }, removeItem:(k:string)=>{ if (falla && k === "srql-progreso") throw new Error("x"); m.delete(k); } } as unknown as Storage;
+  return { s, romper: () => { falla = true; } };
+};
+test("escritura que falla tras la sonda pasa a modo degradado y acumula en memoria", () => {
+  const { s, romper } = fallaAlEscribir(); const a = crearAlmacen(s);
+  a.registrarIntento("x", false); romper();
+  a.registrarIntento("x", true); a.registrarIntento("y", true);
+  expect(a.disponible).toBe(true); expect(a.guardadoFallido).toBe(true);
+  expect(a.leer().ejercicios.x).toMatchObject({ intentos: 2, resuelto: true, acertadoPrimerIntento: false });
+  expect(a.leer().ejercicios.y.resuelto).toBe(true);
+});
+test("importar con escritura fallida devuelve error y no cambia nada", () => {
+  const { s, romper } = fallaAlEscribir(); const a = crearAlmacen(s);
+  a.registrarIntento("x", true); romper();
+  const b = crearAlmacen(mem()); b.registrarIntento("z", true);
+  expect(a.importar(b.exportar())).toEqual({ ok: false, motivo: "No se pudo guardar el progreso en este navegador." });
+  expect(Object.keys(a.leer().ejercicios)).toEqual(["x"]);
+});
+test("borrar con removeItem fallido deja leer vacío", () => {
+  const { s, romper } = fallaAlEscribir(); const a = crearAlmacen(s);
+  a.registrarIntento("x", true); romper(); a.borrar();
+  expect(a.guardadoFallido).toBe(true); expect(a.leer().ejercicios).toEqual({});
 });

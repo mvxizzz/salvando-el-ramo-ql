@@ -32,6 +32,7 @@ export type Almacen = {
   importar(texto: string): { ok: true } | { ok: false; motivo: string };
   borrar(): void;
   disponible: boolean;
+  readonly guardadoFallido: boolean;
 };
 
 const vacio = (): Progreso => ({ version: 1, ejercicios: {}, abiertos: [] });
@@ -50,9 +51,10 @@ function probar(storage: Storage | null): boolean {
 export function crearAlmacen(storage: Storage | null): Almacen {
   const disponible = probar(storage);
   let memoria: Progreso = vacio();
+  let degradado = false;
 
   const leer = (): Progreso => {
-    if (!disponible || !storage) return structuredClone(memoria);
+    if (!disponible || !storage || degradado) return structuredClone(memoria);
     try {
       const crudo = storage.getItem(CLAVE);
       if (crudo === null) return vacio();
@@ -63,18 +65,24 @@ export function crearAlmacen(storage: Storage | null): Almacen {
     }
   };
 
-  const guardar = (p: Progreso): void => {
+  const guardar = (p: Progreso): boolean => {
     memoria = structuredClone(p);
-    if (!disponible || !storage) return;
+    if (!disponible || !storage || degradado) return true;
     try {
       storage.setItem(CLAVE, JSON.stringify(p));
+      return true;
     } catch {
-      // Cuota llena o bloqueo posterior: el progreso sigue en memoria.
+      // Cuota llena o bloqueo posterior: seguimos en memoria.
+      degradado = true;
+      return false;
     }
   };
 
   return {
     disponible,
+    get guardadoFallido() {
+      return degradado;
+    },
     leer,
     registrarIntento(id, correcto, puntaje) {
       const p = leer();
@@ -120,16 +128,21 @@ export function crearAlmacen(storage: Storage | null): Almacen {
       if (!r.success) {
         return { ok: false, motivo: "El archivo no es un progreso válido de este sitio." };
       }
-      guardar(r.data);
+      const previo = leer();
+      if (!guardar(r.data)) {
+        memoria = previo;
+        return { ok: false, motivo: "No se pudo guardar el progreso en este navegador." };
+      }
       return { ok: true };
     },
     borrar() {
       memoria = vacio();
       if (!disponible || !storage) return;
+      if (degradado) return;
       try {
         storage.removeItem(CLAVE);
       } catch {
-        // Sin acceso: no hay nada que borrar.
+        degradado = true;
       }
     },
   };
