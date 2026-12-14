@@ -21,6 +21,27 @@ ejercicios:
       - texto: "ORDER BY"
         correcta: false
         porque: "Solo ordena el resultado, no descarta filas."
+  - id: fixture-bloque
+    tipo: opcion
+    enunciado: |
+      ¿Cuántas filas devuelve esta consulta?
+
+      ```sql
+      SELECT socio
+      FROM prestamo;
+      ```
+    pistas:
+      - "Una fila por préstamo."
+    explicacion: "Devuelve una fila por cada préstamo."
+    revisado: false
+    multiple: false
+    opciones:
+      - texto: "Una por préstamo"
+        correcta: true
+        porque: "No hay filtro ni agrupación."
+      - texto: "Una por socio"
+        correcta: false
+        porque: "Sin DISTINCT ni GROUP BY, los socios se repiten."
   - id: fixture-multiple
     tipo: opcion
     enunciado: "¿Cuáles de estas funciones son de agregación?"

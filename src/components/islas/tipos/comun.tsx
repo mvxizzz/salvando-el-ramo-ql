@@ -21,8 +21,7 @@ function enLinea(s: string): ComponentChildren[] {
   );
 }
 
-/** Texto con párrafos (línea en blanco) y `código` en línea. No interpreta HTML. */
-export function Texto({ md }: { md: string }) {
+function Parrafos({ md }: { md: string }) {
   return (
     <>
       {md
@@ -31,6 +30,24 @@ export function Texto({ md }: { md: string }) {
         .map((p, i) => (
           <p key={i}>{enLinea(p.trim())}</p>
         ))}
+    </>
+  );
+}
+
+/** Texto con párrafos, `código` en línea y bloques ``` (etiqueta de lenguaje ignorada). No interpreta HTML. */
+export function Texto({ md }: { md: string }) {
+  const partes = md.replace(/\r\n/g, "\n").split(/```[^\n]*\n([\s\S]*?)```/g);
+  return (
+    <>
+      {partes.map((p, i) =>
+        i % 2 === 1 ? (
+          <pre key={i}>
+            <code>{p.replace(/\n$/, "")}</code>
+          </pre>
+        ) : (
+          <Parrafos key={i} md={p} />
+        ),
+      )}
     </>
   );
 }

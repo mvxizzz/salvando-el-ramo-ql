@@ -31,7 +31,7 @@ test("acierto muestra la explicación y bloquea", async ({ page }) => {
 
 test("pistas en orden y se agotan", async ({ page }) => {
   await abrir(page, "fixture-opcion");
-  const boton = page.getByRole("button", { name: /Ver pista/ });
+  const boton = page.getByRole("button", { name: /Ver pista|Sin más pistas/ });
   await expect(boton).toHaveText("Ver pista 1 de 2");
   await boton.click();
   await expect(page.getByText("Actúa fila por fila")).toBeVisible();
@@ -39,6 +39,7 @@ test("pistas en orden y se agotan", async ({ page }) => {
   await boton.click();
   await expect(page.getByText("justo después de FROM")).toBeVisible();
   await expect(boton).toBeDisabled();
+  await expect(boton).toHaveText("Sin más pistas");
 });
 
 test("opción múltiple: subconjunto avisa que faltan opciones", async ({ page }) => {
@@ -46,6 +47,10 @@ test("opción múltiple: subconjunto avisa que faltan opciones", async ({ page }
   await page.getByLabel(/^A/).check();
   await comprobar(page).click();
   await expect(page.getByRole("status")).toContainText("Te faltan opciones correctas");
+  // No se puede gastar el segundo intento reenviando lo mismo.
+  await expect(comprobar(page)).toBeDisabled();
+  await page.getByLabel(/^B/).check();
+  await expect(comprobar(page)).toBeEnabled();
 });
 
 test("completar: marca incorrecta y sigue editable", async ({ page }) => {
@@ -55,6 +60,7 @@ test("completar: marca incorrecta y sigue editable", async ({ page }) => {
   await comprobar(page).click();
   await expect(page.getByRole("status")).toContainText("nunca es verdadero");
   await expect(page.getByRole("status")).toContainText("Incorrecta");
+  await expect(page.locator(".hueco")).toContainText("Incorrecta");
   await expect(campo).toBeEnabled();
   await campo.fill("is  null;");
   await comprobar(page).click();
@@ -127,4 +133,44 @@ test("progreso sobrevive a recargar", async ({ page }) => {
   await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
   await expect(page.getByText("Resuelto")).toBeVisible();
   await expect(comprobar(page)).toBeDisabled();
+});
+
+test("un fallo sobrevive a recargar: el segundo fallo revela", async ({ page }) => {
+  await abrir(page, "fixture-opcion");
+  await page.getByLabel(/^B/).check();
+  await comprobar(page).click();
+  await expect(page.getByRole("status")).toContainText("Confunde");
+  await page.reload();
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
+  await expect(page.getByText("Respuesta correcta")).toHaveCount(0);
+  await page.getByLabel(/^C/).check();
+  await comprobar(page).click();
+  await expect(page.getByText("Respuesta correcta")).toBeVisible();
+  await expect(comprobar(page)).toBeDisabled();
+});
+
+test("solución vista sobrevive a recargar y no se marca resuelto", async ({ page }) => {
+  await abrir(page, "fixture-opcion");
+  await page.getByLabel(/^B/).check();
+  await comprobar(page).click();
+  await page.getByLabel(/^C/).check();
+  await comprobar(page).click();
+  await page.reload();
+  await expect(page.locator("astro-island[ssr]")).toHaveCount(0);
+  await expect(page.getByText("Respuesta correcta")).toBeVisible();
+  await expect(page.getByText("Ya viste la solución")).toBeVisible();
+  await expect(comprobar(page)).toBeDisabled();
+  await expect(page.getByText("Resuelto")).toHaveCount(0);
+});
+
+test("la solución lista cada distractor con su porqué", async ({ page }) => {
+  await abrir(page, "fixture-opcion");
+  await page.getByLabel(/^A/).check();
+  await comprobar(page).click();
+  await expect(page.getByRole("status")).toContainText("Solo ordena el resultado");
+});
+
+test("bloque de código conserva las líneas", async ({ page }) => {
+  await abrir(page, "fixture-bloque");
+  await expect(page.locator(".enunciado pre")).toHaveText("SELECT socio\nFROM prestamo;");
 });

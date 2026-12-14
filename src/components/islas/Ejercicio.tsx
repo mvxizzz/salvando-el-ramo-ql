@@ -70,7 +70,12 @@ function Solucion({ ej }: { ej: TEjercicio }) {
     case "predecir":
       return (
         <ul>
-          {ej.opciones.map((o, i) => (o.correcta ? <li key={i}>{letra(i)}. {o.texto}</li> : null))}
+          {ej.opciones.map((o, i) => (
+            <li key={i}>
+              {letra(i)}. {o.texto} <strong>{o.correcta ? "Correcta." : "Incorrecta."}</strong>
+              {o.porque.trim() !== "" && <> <Texto md={o.porque} /></>}
+            </li>
+          ))}
         </ul>
       );
     case "completar": {
@@ -140,6 +145,7 @@ export default function Ejercicio({ ej }: { ej: TEjercicio }) {
   const [sinGuardar, setSinGuardar] = useState(false);
   const [estado, setEstado] = useState<Estado>("abierto");
   const [guardadoResuelto, setGuardadoResuelto] = useState(false);
+  const [vistaSolucion, setVistaSolucion] = useState(false);
   const [pistas, setPistas] = useState(0);
   const [fallos, setFallos] = useState(0);
   const [respuesta, setRespuesta] = useState<unknown>(undefined);
@@ -156,9 +162,16 @@ export default function Ejercicio({ ej }: { ej: TEjercicio }) {
       avisoMostrado = true;
       setSinGuardar(true);
     }
-    if (a.leer().ejercicios[ej.id]?.resuelto) {
+    const previo = a.leer().ejercicios[ej.id];
+    if (previo?.resuelto) {
       setGuardadoResuelto(true);
       setEstado("resuelto");
+    } else if (previo && previo.intentos >= 2) {
+      setVistaSolucion(true);
+      setFallos(2);
+      setEstado("revelado");
+    } else if (previo && previo.intentos === 1) {
+      setFallos(1);
     }
   }, [ej.id]);
 
@@ -167,7 +180,8 @@ export default function Ejercicio({ ej }: { ej: TEjercicio }) {
   }, [conteo]);
 
   const bloqueado = estado !== "abierto";
-  const puedeComprobar = !bloqueado && hayRespuesta(ej, respuesta);
+  const sinCambios = resultado !== undefined && respuesta === comprobada;
+  const puedeComprobar = !bloqueado && hayRespuesta(ej, respuesta) && !sinCambios;
   const totalPistas = ej.pistas.length;
   const vigente = resultado && respuesta === comprobada ? resultado : undefined;
 
@@ -196,7 +210,7 @@ export default function Ejercicio({ ej }: { ej: TEjercicio }) {
       const malas = r.detalles.filter((d) => !d.correcto).map((d) => Number(d.clave));
       setDescartadas(malas);
       const resto = (respuesta as number[]).filter((i) => !malas.includes(i));
-      setRespuesta(resto);
+      if (malas.length > 0) setRespuesta(resto);
     }
   }
 
@@ -218,15 +232,13 @@ export default function Ejercicio({ ej }: { ej: TEjercicio }) {
       {ej.tipo === "ordenar" && <Ordenar {...vista} ej={ej as EjOrdenar} respuesta={respuesta as number[] | undefined} />}
       {ej.tipo === "pasos" && <Pasos {...vista} ej={ej as EjPasos} respuesta={respuesta as (number | undefined)[] | undefined} />}
 
-      {pistas > 0 && (
-        <ol class="pistas">
-          {ej.pistas.slice(0, pistas).map((p, i) => (
-            <li key={i}>
-              <strong>Pista {i + 1}.</strong> <Texto md={p} />
-            </li>
-          ))}
-        </ol>
-      )}
+      <ol class="pistas" aria-live="polite">
+        {ej.pistas.slice(0, pistas).map((p, i) => (
+          <li key={i}>
+            <strong>Pista {i + 1}.</strong> <Texto md={p} />
+          </li>
+        ))}
+      </ol>
 
       <div class="acciones">
         <button
@@ -235,7 +247,7 @@ export default function Ejercicio({ ej }: { ej: TEjercicio }) {
           disabled={bloqueado || pistas >= totalPistas}
           onClick={() => setPistas((p) => Math.min(p + 1, totalPistas))}
         >
-          Ver pista {Math.min(pistas + 1, totalPistas)} de {totalPistas}
+          {pistas >= totalPistas ? "Sin más pistas" : `Ver pista ${pistas + 1} de ${totalPistas}`}
         </button>
         <button type="button" class="primario" disabled={!puedeComprobar} onClick={comprobar}>
           Comprobar
@@ -258,6 +270,7 @@ export default function Ejercicio({ ej }: { ej: TEjercicio }) {
           </p>
         )}
         {guardadoResuelto && !resultado && <p class="veredicto">Ya lo resolviste antes.</p>}
+        {vistaSolucion && !resultado && <p class="veredicto">Ya viste la solución de este ejercicio.</p>}
         {mostrarSolucion && (
           <>
             <h3>Respuesta correcta</h3>
