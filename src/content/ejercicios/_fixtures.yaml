@@ -1,0 +1,112 @@
+# Fixtures para las pruebas e2e (rutas /demo/<id>). No generan páginas de módulo.
+# Contenido original; tabla ficticia `prestamo`.
+modulo: _fixtures
+ejercicios:
+  - id: fixture-opcion
+    tipo: opcion
+    enunciado: "¿Qué cláusula filtra las filas antes de agrupar?"
+    pistas:
+      - "Actúa fila por fila, antes de calcular agregados."
+      - "Se escribe justo después de FROM."
+    explicacion: "WHERE descarta filas antes de agrupar; HAVING filtra grupos ya formados."
+    revisado: false
+    multiple: false
+    opciones:
+      - texto: "WHERE"
+        correcta: true
+        porque: "Filtra filas individuales antes de cualquier agrupación."
+      - texto: "HAVING"
+        correcta: false
+        porque: "Confunde filas con grupos: HAVING actúa después de GROUP BY."
+      - texto: "ORDER BY"
+        correcta: false
+        porque: "Solo ordena el resultado, no descarta filas."
+  - id: fixture-multiple
+    tipo: opcion
+    enunciado: "¿Cuáles de estas funciones son de agregación?"
+    pistas:
+      - "Resumen varias filas en un solo valor."
+    explicacion: "COUNT y SUM resumen varias filas; UPPER transforma un valor por fila."
+    revisado: false
+    multiple: true
+    opciones:
+      - texto: "COUNT"
+        correcta: true
+        porque: "Cuenta filas."
+      - texto: "SUM"
+        correcta: true
+        porque: "Suma valores de varias filas."
+      - texto: "UPPER"
+        correcta: false
+        porque: "Opera sobre un texto de cada fila, no resume filas."
+  - id: fixture-completar
+    tipo: completar
+    enunciado: "Completa la consulta para ver los préstamos sin fecha de devolución."
+    pistas:
+      - "La ausencia de valor no se compara con un signo igual."
+    explicacion: "IS NULL es la forma correcta de preguntar por un valor ausente."
+    revisado: false
+    plantilla: "SELECT * FROM prestamo WHERE devolucion {{1}};"
+    huecos:
+      - id: "1"
+        aceptadas: ["IS NULL"]
+        porque:
+          "= NULL": "Comparar con = NULL nunca es verdadero."
+  - id: fixture-ordenar
+    tipo: ordenar
+    enunciado: "Ordena las líneas para contar préstamos por socio."
+    pistas:
+      - "SELECT va primero."
+    explicacion: "Las cláusulas se escriben en un orden fijo."
+    revisado: false
+    lineas:
+      - "SELECT socio, COUNT(*)"
+      - "FROM prestamo"
+      - "GROUP BY socio"
+      - "ORDER BY socio;"
+    porque: "SQL exige escribir las cláusulas en ese orden."
+  - id: fixture-predecir
+    tipo: predecir
+    enunciado: "¿Qué devuelve `SELECT COUNT(devolucion) FROM prestamo;`?"
+    pistas:
+      - "COUNT con una columna ignora los NULL."
+    explicacion: "Solo una fila tiene fecha de devolución."
+    revisado: false
+    tablas:
+      - nombre: prestamo
+        columnas: [id, socio, devolucion]
+        filas:
+          - [1, "Ana", "2027-03-01"]
+          - [2, "Luis", null]
+          - [3, "Ana", null]
+    opciones:
+      - texto: "1"
+        correcta: true
+        porque: "Solo el préstamo 1 tiene fecha."
+      - texto: "3"
+        correcta: false
+        porque: "Eso sería COUNT(*), que cuenta todas las filas."
+  - id: fixture-pasos
+    tipo: pasos
+    enunciado: "Resuelve una relación N:M entre socio y libro."
+    pistas:
+      - "Una N:M no se guarda directamente."
+    explicacion: "La tabla intermedia lleva las dos claves foráneas."
+    revisado: false
+    pasos:
+      - pregunta: "¿Qué se crea?"
+        opciones:
+          - texto: "Una tabla intermedia"
+            correcta: true
+            porque: "Cada fila une un socio con un libro."
+          - texto: "Una columna con listas"
+            correcta: false
+            porque: "Rompe la primera forma normal."
+      - pregunta: "¿Cuál es su clave primaria?"
+        opciones:
+          - texto: "Las dos claves foráneas juntas"
+            correcta: true
+            porque: "Evita repetir la misma pareja."
+          - texto: "Solo la del socio"
+            correcta: false
+            porque: "Impediría que un socio tenga más de un libro."

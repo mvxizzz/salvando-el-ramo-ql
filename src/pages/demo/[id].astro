@@ -1,0 +1,34 @@
+---
+import { join } from "node:path";
+import Ejercicio from "../../components/islas/Ejercicio";
+import { leerEjercicios } from "../../lib/esquema/leerEjercicios";
+import "../../styles/provisional.css";
+
+// Páginas de prueba para los e2e: solo existen en desarrollo o con SRQL_DEMO=1.
+export function getStaticPaths() {
+  if (!(process.env.SRQL_DEMO === "1" || import.meta.env.DEV)) return [];
+  // El build se ejecuta desde la raíz del proyecto; import.meta.url apunta a dist/.
+  const carpeta = join(process.cwd(), "src", "content", "ejercicios");
+  const { modulos } = leerEjercicios(carpeta);
+  return modulos
+    .filter((m) => m.archivo.startsWith("_"))
+    .flatMap((m) => m.datos.ejercicios)
+    .map((ej) => ({ params: { id: ej.id }, props: { ej } }));
+}
+const { ej } = Astro.props;
+---
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Demo: {ej.id}</title>
+  </head>
+  <body>
+    <main>
+      <h1>Demo: {ej.id}</h1>
+      <!-- client:load para que los e2e no dependan de IntersectionObserver. -->
+      <Ejercicio ej={ej} client:load />
+    </main>
+  </body>
+</html>
