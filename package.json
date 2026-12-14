@@ -10,7 +10,8 @@
     "preview": "astro preview",
     "astro": "astro",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "revisar": "tsx scripts/listar-no-revisados.ts"
   },
   "dependencies": {
     "@astrojs/preact": "~6.1",
@@ -19,7 +20,9 @@
   },
   "devDependencies": {
     "@playwright/test": "~1.66",
+    "tsx": "^4.23.16",
     "typescript": "^7.0.2",
-    "vitest": "~5.1"
+    "vitest": "~5.1",
+    "yaml": "^2.9.1"
   }
 }

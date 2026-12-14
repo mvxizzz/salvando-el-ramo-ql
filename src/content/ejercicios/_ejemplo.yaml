@@ -1,0 +1,101 @@
+# Fixture: un ejercicio válido de cada tipo. No genera páginas (empieza con "_").
+# Contenido original sobre una tabla ficticia `libro`.
+modulo: _ejemplo
+ejercicios:
+  - id: ejemplo-opcion
+    tipo: opcion
+    enunciado: "¿Qué sentencia devuelve solo los títulos de la tabla `libro`?"
+    pistas:
+      - "Piensa en qué parte de la consulta elige las columnas."
+    explicacion: "SELECT titulo FROM libro elige una sola columna de la tabla."
+    revisado: false
+    multiple: false
+    opciones:
+      - texto: "SELECT titulo FROM libro;"
+        correcta: true
+        porque: "Pide la columna titulo y la tabla libro."
+      - texto: "SELECT * FROM libro;"
+        correcta: false
+        porque: "El asterisco trae todas las columnas, no solo el título."
+      - texto: "SELECT libro FROM titulo;"
+        correcta: false
+        porque: "Invierte columna y tabla."
+  - id: ejemplo-completar
+    tipo: completar
+    enunciado: "Completa la consulta para listar los libros publicados después de 2010."
+    pistas:
+      - "Es una comparación sobre la columna anio."
+    explicacion: "WHERE filtra filas; el operador > deja fuera el 2010."
+    revisado: false
+    plantilla: "SELECT titulo FROM libro {{1}} anio > 2010;"
+    huecos:
+      - id: "1"
+        aceptadas: ["WHERE"]
+        opciones: ["WHERE", "HAVING", "ORDER BY"]
+        porque:
+          HAVING: "HAVING filtra grupos, y aquí no hay GROUP BY."
+          "ORDER BY": "ORDER BY ordena, no filtra."
+    sql:
+      preparar: "CREATE TABLE libro (id INT PRIMARY KEY, titulo VARCHAR(80), anio INT); INSERT INTO libro VALUES (1,'Mareas',2005),(2,'Faros',2015);"
+      esperado: "SELECT titulo FROM libro WHERE anio > 2010"
+  - id: ejemplo-ordenar
+    tipo: ordenar
+    enunciado: "Ordena las líneas para contar los libros por año."
+    pistas:
+      - "Primero va lo que se elige, al final lo que ordena."
+    explicacion: "El orden de escritura es SELECT, FROM, GROUP BY, ORDER BY."
+    revisado: false
+    lineas:
+      - "SELECT anio, COUNT(*)"
+      - "FROM libro"
+      - "GROUP BY anio"
+      - "ORDER BY anio;"
+    porque: "SQL exige ese orden de cláusulas al escribir la consulta."
+  - id: ejemplo-predecir
+    tipo: predecir
+    enunciado: "¿Qué devuelve `SELECT COUNT(*) FROM libro WHERE anio < 2000;`?"
+    pistas:
+      - "Cuenta solo las filas que cumplen la condición."
+    explicacion: "Solo un libro es anterior a 2000."
+    revisado: false
+    tablas:
+      - nombre: libro
+        columnas: [id, titulo, anio]
+        filas:
+          - [1, "Mareas", 1998]
+          - [2, "Faros", 2015]
+          - [3, "Brumas", null]
+    opciones:
+      - texto: "1"
+        correcta: true
+        porque: "Solo Mareas es anterior a 2000."
+      - texto: "2"
+        correcta: false
+        porque: "Brumas tiene anio NULL y NULL < 2000 no es verdadero."
+      - texto: "3"
+        correcta: false
+        porque: "Eso contaría todas las filas, sin filtrar."
+  - id: ejemplo-pasos
+    tipo: pasos
+    enunciado: "Normaliza paso a paso la tabla `libro(id, titulo, autores)` donde `autores` guarda una lista separada por comas."
+    pistas:
+      - "Una celda no debería guardar varios valores."
+    explicacion: "Separar autores en su propia tabla deja cada celda con un único valor."
+    revisado: false
+    pasos:
+      - pregunta: "¿Qué forma normal se rompe?"
+        opciones:
+          - texto: "Primera forma normal"
+            correcta: true
+            porque: "Hay varios valores en una sola celda."
+          - texto: "Tercera forma normal"
+            correcta: false
+            porque: "Antes de hablar de dependencias transitivas hay que arreglar la atomicidad."
+      - pregunta: "¿Cómo se corrige?"
+        opciones:
+          - texto: "Crear la tabla autor y una tabla intermedia libro_autor"
+            correcta: true
+            porque: "Una relación N:M se resuelve con tabla intermedia."
+          - texto: "Agregar más columnas autor1, autor2, autor3"
+            correcta: false
+            porque: "Repite grupos y limita la cantidad de autores."
