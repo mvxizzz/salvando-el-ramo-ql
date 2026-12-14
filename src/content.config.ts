@@ -1,5 +1,6 @@
+import { parse as parseYaml } from "yaml";
 import { defineCollection } from "astro:content";
-import { glob } from "astro/loaders";
+import { glob, file } from "astro/loaders";
 import { z } from "astro/zod";
 import { ejerciciosModuloSchema } from "./lib/esquema/ejercicio";
 
@@ -20,4 +21,23 @@ const ejercicios = defineCollection({
   schema: ejerciciosModuloSchema,
 });
 
-export const collections = { modulos, ejercicios };
+const fecha = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+// calendario.yaml es un único objeto: se envuelve en una lista de una entrada con `id`.
+const calendario = defineCollection({
+  loader: file("./src/content/calendario.yaml", {
+    parser: (texto) => {
+      const datos = parseYaml(texto);
+      return [{ id: "calendario", ...datos }];
+    },
+  }),
+  schema: z.object({
+    semestre: z.string(),
+    provisional: z.boolean(),
+    inicio: fecha,
+    modulos: z.array(z.object({ slug: z.string(), abre: fecha, semana: z.number().int().positive() })),
+    hitos: z.array(z.object({ nombre: z.string(), semana: z.number().int().positive(), fecha })),
+  }),
+});
+
+export const collections = { modulos, ejercicios, calendario };

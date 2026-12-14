@@ -1,0 +1,22 @@
+# Calendario PROVISORIO. Cada semestre se cambia solo este archivo.
+# `abre`: lunes de la semana del módulo, 00:00 en America/Santiago.
+semestre: "2027-1"
+provisional: true
+inicio: "2027-03-08"
+modulos:
+  - { slug: introduccion, abre: "2027-03-08", semana: 1 }
+  - { slug: modelo-er, abre: "2027-03-15", semana: 2 }
+  - { slug: normalizacion, abre: "2027-03-29", semana: 4 }
+  - { slug: ddl, abre: "2027-04-26", semana: 8 }
+  - { slug: dml, abre: "2027-05-03", semana: 9 }
+  - { slug: select, abre: "2027-05-03", semana: 9 }
+  - { slug: subconsultas, abre: "2027-05-03", semana: 9 }
+  - { slug: agregadas, abre: "2027-05-10", semana: 10 }
+  - { slug: upserts-vistas-permisos, abre: "2027-05-10", semana: 10 }
+  - { slug: cursores, abre: "2027-05-24", semana: 12 }
+  - { slug: triggers, abre: "2027-05-24", semana: 12 }
+  - { slug: procedimientos, abre: "2027-06-07", semana: 14 }
+hitos:
+  - { nombre: "Certamen 1", semana: 6, fecha: "2027-04-12" }
+  - { nombre: "Certamen 2", semana: 11, fecha: "2027-05-17" }
+  - { nombre: "Certamen 3", semana: 17, fecha: "2027-06-28" }
