@@ -1,15 +1,19 @@
-/** Parte el SQL en segmentos de código y literales ('...' o `...`). */
+/** Parte el SQL en segmentos de código y literales ('...', "..." o `...`). */
 function partir(s: string): { literal: boolean; texto: string }[] {
   const partes: { literal: boolean; texto: string }[] = [];
   let codigo = "";
   let i = 0;
   while (i < s.length) {
     const c = s[i];
-    if (c === "'" || c === "`") {
+    if (c === "'" || c === "`" || c === '"') {
       if (codigo) partes.push({ literal: false, texto: codigo });
       codigo = "";
       let j = i + 1;
       while (j < s.length) {
+        if (c !== "`" && s[j] === "\\") {
+          j += 2; // escape con barra invertida (MySQL): conserva ambos caracteres
+          continue;
+        }
         if (s[j] === c) {
           if (s[j + 1] === c) {
             j += 2; // comilla escapada duplicada
@@ -19,7 +23,7 @@ function partir(s: string): { literal: boolean; texto: string }[] {
         }
         j++;
       }
-      partes.push({ literal: true, texto: s.slice(i, j + 1) });
+      partes.push({ literal: true, texto: s.slice(i, Math.min(j + 1, s.length)) });
       i = j + 1;
     } else {
       codigo += c;

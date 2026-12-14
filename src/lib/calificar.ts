@@ -10,6 +10,10 @@ export type EjPasos = Extract<Ejercicio, { tipo: "pasos" }>;
 export type Detalle = { clave: string; correcto: boolean; porque?: string };
 export type Resultado = { correcto: boolean; detalles: Detalle[] };
 
+function buscar(m: Record<string, string>, k: string): string | undefined {
+  return Object.hasOwn(m, k) ? m[k] : undefined;
+}
+
 export function calificarOpcion(ej: EjOpcion | EjPredecir, elegidas: number[]): Resultado {
   const unicas = [...new Set(elegidas)];
   const correctas = new Set(
@@ -43,7 +47,7 @@ export function calificarCompletar(
     return {
       clave: h.id,
       correcto: false,
-      porque: h.porque[original.trim()] ?? h.porque[norm],
+      porque: buscar(h.porque, original.trim()) ?? buscar(h.porque, norm),
     };
   });
   return { correcto: detalles.every((d) => d.correcto), detalles };

@@ -65,3 +65,26 @@ test("pasos: cada paso y total", () => {
   expect(calificarPasos(ej, [0, 0]).correcto).toBe(true);
   expect(calificarPasos(ej, [0]).correcto).toBe(false);
 });
+
+test("comillas dobles son literales", () => {
+  expect(normalizarSql('WHERE a = "Rulfo"')).not.toBe(normalizarSql('WHERE a = "rulfo"'));
+  expect(normalizarSql('x = "A  ""B"" C" ;')).toBe('x="A  ""B"" C"');
+});
+test("escape con barra invertida no cierra el literal", () => {
+  expect(normalizarSql("x = 'It\\'s' AND Y")).toBe(normalizarSql("X = 'It\\'s' and y"));
+  expect(normalizarSql("x = 'It\\'s' AND Y")).toBe("x='It\\'s' and y");
+});
+test("comilla sin cerrar no lanza", () => {
+  expect(() => normalizarSql("x = 'abc")).not.toThrow();
+  expect(() => normalizarSql("x = 'abc\\")).not.toThrow();
+});
+test("completar: constructor no devuelve función", () => {
+  const ej = { tipo: "completar", plantilla: "{{1}}", huecos: [{ id: "1", aceptadas: ["select"], porque: {} }] } as any;
+  expect(calificarCompletar(ej, { "1": "constructor" }).detalles[0].porque).toBeUndefined();
+});
+test("índices duplicados cuentan una vez", () => {
+  const ej = { tipo: "opcion", multiple: false, opciones: [{ texto: "a", correcta: true, porque: "" }, { texto: "b", correcta: false, porque: "x" }] } as any;
+  const r = calificarOpcion(ej, [0, 0]);
+  expect(r).toEqual(calificarOpcion(ej, [0]));
+  expect(r.correcto).toBe(true);
+});
